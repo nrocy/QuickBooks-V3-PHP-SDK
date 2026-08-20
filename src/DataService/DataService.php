@@ -157,6 +157,12 @@ class DataService
      */
     private $includeParam = null;
 
+    /**
+     * Optional request ID appended to supported write operations.
+     * @var string|null
+     */
+    private $requestId;
+
 
     /**
      * Initializes a new instance of the DataService class. The old way to construct the dataService. Used by PHP SDK < 3.0.0
@@ -418,6 +424,24 @@ class DataService
      */
     public function getIncludeParam(){
        return $this->includeParam;
+    }
+
+    /**
+     * Set the request ID for the next supported write operation.
+     *
+     * @param string $requestId
+     * @return $this
+     */
+    public function setRequestId($requestId)
+    {
+        $this->requestId = null;
+
+        if (!is_string($requestId) || $requestId === '' || strlen($requestId) > 50) {
+            throw new \InvalidArgumentException('Request ID must be a non-empty string no longer than 50 characters.');
+        }
+
+        $this->requestId = $requestId;
+        return $this;
     }
 
     /**
@@ -709,9 +733,12 @@ class DataService
 
         switch ($CALLINGMETHOD) {
             case DataService::DELETE:
+                $requestParameters = $this->initPostRequest($entity, $uri);
+                break;
             case DataService::ADD:
             case DataService::VOID:
             case DataService::UPDATE:
+                $uri = $this->appendRequestIdToUri($uri);
                 $requestParameters = $this->initPostRequest($entity, $uri);
                 break;
             case DataService::FINDBYID:
@@ -729,7 +756,9 @@ class DataService
                 $requestParameters = $this->getPostRequestParameters($uri, "multipart/form-data; boundary={$boundaryString}");
                 break;
             case DataService::SENDEMAIL:
-                $requestParameters = $this->getPostRequestParameters($uri . (is_null($email) ? '' : '?sendTo=' . urlencode($email)), CoreConstants::CONTENTTYPE_OCTETSTREAM);
+                $uri .= is_null($email) ? '' : '?sendTo=' . urlencode($email);
+                $uri = $this->appendRequestIdToUri($uri);
+                $requestParameters = $this->getPostRequestParameters($uri, CoreConstants::CONTENTTYPE_OCTETSTREAM);
                 break;
         }
         $restRequestHandler = $this->getRestHandler();
@@ -2052,5 +2081,22 @@ class DataService
         }else{
             return (String)$id;
         }
+    }
+
+    /**
+     * Append and consume the request ID for a supported write operation.
+     *
+     * @param string $uri
+     * @return string
+     */
+    private function appendRequestIdToUri($uri)
+    {
+        if (isset($this->requestId)) {
+            $delimiter = strpos($uri, '?') === false ? '?' : '&';
+            $uri .= $delimiter . 'requestid=' . urlencode($this->requestId);
+        }
+
+        $this->requestId = null;
+        return $uri;
     }
 }
