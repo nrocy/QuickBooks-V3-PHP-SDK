@@ -4,8 +4,9 @@ use PHPUnit\Framework\TestCase;
 use QuickBooksOnline\API\Core\CoreConstants;
 use QuickBooksOnline\API\Core\HttpClients\RequestParameters;
 use QuickBooksOnline\API\DataService\DataService;
+use QuickBooksOnline\API\Exception\IdsException;
 
-class RequestIdCapturingRestHandler
+class RequestIDCapturingRestHandler
 {
     public $requestParameters;
 
@@ -21,13 +22,13 @@ class RequestIdCapturingRestHandler
     }
 }
 
-class RequestIdDataService extends DataService
+class RequestIDDataService extends DataService
 {
     public $capturingRestHandler;
 
     public function __construct()
     {
-        $this->capturingRestHandler = new RequestIdCapturingRestHandler();
+        $this->capturingRestHandler = new RequestIDCapturingRestHandler();
     }
 
     protected function initPostRequest($entity, $uri)
@@ -41,20 +42,20 @@ class RequestIdDataService extends DataService
     }
 }
 
-class DataServiceRequestIdTest extends TestCase
+class DataServiceRequestIDTest extends TestCase
 {
-    public function testSetterIsFluentAndValidatesRequestId()
+    public function testSetterIsFluentAndValidatesRequestID()
     {
-        $dataService = new RequestIdDataService();
+        $dataService = new RequestIDDataService();
 
-        static::assertSame($dataService, $dataService->setRequestId('request-123'));
-        static::assertSame($dataService, $dataService->setRequestId(str_repeat('a', 50)));
+        static::assertSame($dataService, $dataService->setRequestID('request-123'));
+        static::assertSame($dataService, $dataService->setRequestID(str_repeat('a', 50)));
 
-        foreach (array('', str_repeat('a', 51), null, array()) as $invalidRequestId) {
+        foreach (array('', str_repeat('a', 51), null, array()) as $invalidRequestID) {
             try {
-                $dataService->setRequestId($invalidRequestId);
+                $dataService->setRequestID($invalidRequestID);
                 static::fail('Expected an invalid request ID to be rejected.');
-            } catch (InvalidArgumentException $exception) {
+            } catch (IdsException $exception) {
                 static::assertSame(
                     'Request ID must be a non-empty string no longer than 50 characters.',
                     $exception->getMessage()
@@ -68,9 +69,9 @@ class DataServiceRequestIdTest extends TestCase
         );
     }
 
-    public function testRequestIdIsAppendedToAddUpdateAndVoidOperations()
+    public function testRequestIDIsAppendedToAddUpdateAndVoidOperations()
     {
-        $dataService = new RequestIdDataService();
+        $dataService = new RequestIDDataService();
 
         static::assertSame(
             'company/123/invoice?requestid=request+123',
@@ -86,9 +87,9 @@ class DataServiceRequestIdTest extends TestCase
         );
     }
 
-    public function testRequestIdIsAppendedToSendEmailWithAndWithoutAnAddress()
+    public function testRequestIDIsAppendedToSendEmailWithAndWithoutAnAddress()
     {
-        $dataService = new RequestIdDataService();
+        $dataService = new RequestIDDataService();
 
         static::assertSame(
             'company/123/invoice/1/send?requestid=request-123',
@@ -106,10 +107,10 @@ class DataServiceRequestIdTest extends TestCase
         );
     }
 
-    public function testRequestIdIsConsumedByOneSupportedWrite()
+    public function testRequestIDIsConsumedByOneSupportedWrite()
     {
-        $dataService = new RequestIdDataService();
-        $dataService->setRequestId('request-123');
+        $dataService = new RequestIDDataService();
+        $dataService->setRequestID('request-123');
 
         static::assertSame(
             'company/123/invoice?requestid=request-123',
@@ -121,10 +122,10 @@ class DataServiceRequestIdTest extends TestCase
         );
     }
 
-    public function testDeleteDoesNotApplyOrConsumeRequestId()
+    public function testDeleteDoesNotApplyOrConsumeRequestID()
     {
-        $dataService = new RequestIdDataService();
-        $dataService->setRequestId('request-123');
+        $dataService = new RequestIDDataService();
+        $dataService->setRequestID('request-123');
 
         static::assertSame(
             'company/123/invoice?operation=delete',
@@ -136,9 +137,9 @@ class DataServiceRequestIdTest extends TestCase
         );
     }
 
-    private function sendWrite($dataService, $operation, $uri, $requestId, $email = null)
+    private function sendWrite($dataService, $operation, $uri, $requestID, $email = null)
     {
-        $dataService->setRequestId($requestId);
+        $dataService->setRequestID($requestID);
         return $this->invokeRequest($dataService, $operation, $uri, $email);
     }
 

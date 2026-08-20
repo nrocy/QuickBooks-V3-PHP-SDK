@@ -161,7 +161,7 @@ class DataService
      * Optional request ID appended to supported write operations.
      * @var string|null
      */
-    private $requestId;
+    private $requestID;
 
 
     /**
@@ -429,18 +429,18 @@ class DataService
     /**
      * Set the request ID for the next supported write operation.
      *
-     * @param string $requestId
+     * @param string $requestID
      * @return $this
      */
-    public function setRequestId($requestId)
+    public function setRequestID($requestID)
     {
-        $this->requestId = null;
+        $this->requestID = null;
 
-        if (!is_string($requestId) || $requestId === '' || strlen($requestId) > 50) {
-            throw new \InvalidArgumentException('Request ID must be a non-empty string no longer than 50 characters.');
+        if (!is_string($requestID) || $requestID === '' || strlen($requestID) > 50) {
+            throw new IdsException('Request ID must be a non-empty string no longer than 50 characters.');
         }
 
-        $this->requestId = $requestId;
+        $this->requestID = $requestID;
         return $this;
     }
 
@@ -738,7 +738,7 @@ class DataService
             case DataService::ADD:
             case DataService::VOID:
             case DataService::UPDATE:
-                $uri = $this->appendRequestIdToUri($uri);
+                $uri = $this->appendRequestIDToUri($uri);
                 $requestParameters = $this->initPostRequest($entity, $uri);
                 break;
             case DataService::FINDBYID:
@@ -757,7 +757,7 @@ class DataService
                 break;
             case DataService::SENDEMAIL:
                 $uri .= is_null($email) ? '' : '?sendTo=' . urlencode($email);
-                $uri = $this->appendRequestIdToUri($uri);
+                $uri = $this->appendRequestIDToUri($uri);
                 $requestParameters = $this->getPostRequestParameters($uri, CoreConstants::CONTENTTYPE_OCTETSTREAM);
                 break;
         }
@@ -2089,14 +2089,14 @@ class DataService
      * @param string $uri
      * @return string
      */
-    private function appendRequestIdToUri($uri)
+    private function appendRequestIDToUri($uri)
     {
-        if (isset($this->requestId)) {
+        if (isset($this->requestID)) {
             $delimiter = strpos($uri, '?') === false ? '?' : '&';
-            $uri .= $delimiter . 'requestid=' . urlencode($this->requestId);
+            $uri .= $delimiter . 'requestid=' . urlencode($this->requestID);
         }
 
-        $this->requestId = null;
+        $this->requestID = null;
         return $uri;
     }
 }
